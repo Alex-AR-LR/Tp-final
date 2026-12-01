@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+src/generated
+.git
+.agents
+.claude
+.windsurf
+skills-lock.json
+npm-debug.log*
+Dockerfile
+docker-compose*.yml

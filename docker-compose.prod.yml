@@ -1,0 +1,37 @@
+# Entorno completo (base de datos + aplicación) para la entrega / demostración.
+# Uso:  docker compose -f docker-compose.prod.yml up --build
+# Luego abrir http://localhost:3000 e ingresar con ADMIN_EMAIL / ADMIN_PASSWORD.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: torneria
+      POSTGRES_PASSWORD: torneria
+      POSTGRES_DB: torneria
+    volumes:
+      - torneria-prod-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U torneria -d torneria"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://torneria:torneria@db:5432/torneria?schema=public
+      # Para un uso real, definir AUTH_SECRET y la contraseña en un archivo .env junto a este compose.
+      AUTH_SECRET: ${AUTH_SECRET:-secreto-de-demostracion-cambiar-en-produccion}
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@taller.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
+
+volumes:
+  torneria-prod-data:

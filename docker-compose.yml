@@ -1,0 +1,23 @@
+# Entorno de desarrollo: solo la base de datos PostgreSQL.
+# La aplicación Next.js se ejecuta localmente con `npm run dev`.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: torneria-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: torneria
+      POSTGRES_PASSWORD: torneria
+      POSTGRES_DB: torneria
+    ports:
+      - "5433:5432"
+    volumes:
+      - torneria-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U torneria -d torneria"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  torneria-db-data:

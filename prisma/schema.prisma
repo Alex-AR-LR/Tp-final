@@ -1,0 +1,134 @@
+// Esquema de base de datos del Sistema de Gestión de Presupuestos para Taller de Tornería.
+// Respeta el diagrama entidad-relación de la propuesta (sección 7).
+// Se agrega la entidad Usuario, necesaria para el acceso privado del administrador.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EstadoPresupuesto {
+  PENDIENTE
+  ACEPTADO
+  RECHAZADO
+}
+
+model Usuario {
+  id           Int    @id @default(autoincrement()) @map("id_usuario")
+  nombre       String
+  email        String @unique
+  passwordHash String @map("password_hash")
+
+  @@map("usuario")
+}
+
+model Cliente {
+  id       Int       @id @default(autoincrement()) @map("id_cliente")
+  nombre   String
+  telefono String?
+  email    String?
+  trabajos Trabajo[]
+
+  @@map("cliente")
+}
+
+model Trabajo {
+  id            Int           @id @default(autoincrement()) @map("id_trabajo")
+  clienteId     Int           @map("id_cliente")
+  cliente       Cliente       @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  descripcion   String
+  fechaRegistro DateTime      @default(now()) @map("fecha_registro")
+  presupuestos  Presupuesto[]
+
+  @@index([clienteId])
+  @@map("trabajo")
+}
+
+model Presupuesto {
+  id                Int                @id @default(autoincrement()) @map("id_presupuesto")
+  trabajoId         Int                @map("id_trabajo")
+  trabajo           Trabajo            @relation(fields: [trabajoId], references: [id], onDelete: Cascade)
+  fecha             DateTime           @default(now())
+  total             Decimal            @default(0) @db.Decimal(12, 2)
+  estado            EstadoPresupuesto  @default(PENDIENTE)
+  observaciones     String?
+  detallesMaterial  DetalleMaterial[]
+  detallesOperacion DetalleOperacion[]
+
+  @@index([trabajoId])
+  @@index([estado])
+  @@map("presupuesto")
+}
+
+model Material {
+  id               Int               @id @default(autoincrement()) @map("id_material")
+  nombre           String
+  unidadMedida     String            @map("unidad_medida")
+  precioReferencia Decimal           @map("precio_referencia") @db.Decimal(12, 2)
+  detalles         DetalleMaterial[]
+
+  @@map("material")
+}
+
+model DetalleMaterial {
+  id             Int         @id @default(autoincrement()) @map("id_detalle_material")
+  presupuestoId  Int         @map("id_presupuesto")
+  presupuesto    Presupuesto @relation(fields: [presupuestoId], references: [id], onDelete: Cascade)
+  materialId     Int         @map("id_material")
+  material       Material    @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  cantidad       Decimal     @db.Decimal(12, 3)
+  precioUnitario Decimal     @map("precio_unitario") @db.Decimal(12, 2)
+  subtotal       Decimal     @db.Decimal(12, 2)
+
+  @@index([presupuestoId])
+  @@map("detalle_material")
+}
+
+model Operacion {
+  id         Int                @id @default(autoincrement()) @map("id_operacion")
+  nombre     String
+  tarifaHora Decimal            @map("tarifa_hora") @db.Decimal(12, 2)
+  detalles   DetalleOperacion[]
+
+  @@map("operacion")
+}
+
+model DetalleOperacion {
+  id                 Int                       @id @default(autoincrement()) @map("id_detalle_operacion")
+  presupuestoId      Int                       @map("id_presupuesto")
+  presupuesto        Presupuesto               @relation(fields: [presupuestoId], references: [id], onDelete: Cascade)
+  operacionId        Int                       @map("id_operacion")
+  operacion          Operacion                 @relation(fields: [operacionId], references: [id], onDelete: Restrict)
+  tiempoEstimado     Decimal                   @map("tiempo_estimado") @db.Decimal(8, 2) // en horas
+  tarifaHoraAplicada Decimal                   @map("tarifa_hora_aplicada") @db.Decimal(12, 2)
+  costoOperacion     Decimal                   @map("costo_operacion") @db.Decimal(12, 2)
+  maquinas           DetalleOperacionMaquina[]
+
+  @@index([presupuestoId])
+  @@map("detalle_operacion")
+}
+
+model Maquina {
+  id          Int                       @id @default(autoincrement()) @map("id_maquina")
+  nombre      String
+  descripcion String?
+  usos        DetalleOperacionMaquina[]
+
+  @@map("maquina")
+}
+
+model DetalleOperacionMaquina {
+  id                 Int              @id @default(autoincrement()) @map("id_detalle_maquina")
+  detalleOperacionId Int              @map("id_detalle_operacion")
+  detalleOperacion   DetalleOperacion @relation(fields: [detalleOperacionId], references: [id], onDelete: Cascade)
+  maquinaId          Int              @map("id_maquina")
+  maquina            Maquina          @relation(fields: [maquinaId], references: [id], onDelete: Restrict)
+  tiempoUso          Decimal          @map("tiempo_uso") @db.Decimal(8, 2) // en horas
+
+  @@index([detalleOperacionId])
+  @@map("detalle_operacion_maquina")
+}
